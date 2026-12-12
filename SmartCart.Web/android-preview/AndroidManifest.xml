@@ -10,8 +10,13 @@
         android:enableOnBackInvokedCallback="false"
         android:icon="@drawable/smartcart_icon"
         android:label="SmartCart"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@style/SmartCartTheme"
         android:usesCleartextTraffic="true">
+        <provider
+            android:name=".CameraCaptureProvider"
+            android:authorities="com.smartcart.preview.capture"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <activity
             android:name=".MainActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"

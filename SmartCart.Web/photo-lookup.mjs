@@ -42,24 +42,30 @@ function loadScript(url) {
   return download;
 }
 
-export async function getBarcode(file) {
-  if ('BarcodeDetector' in window && 'createImageBitmap' in window) {
-    try {
-      const bitmap = await createImageBitmap(file);
-      try {
-        const found = await new BarcodeDetector().detect(bitmap);
-        const match = found.find(entry => /^\d{8,14}$/.test(entry.rawValue));
-        if (match) return match.rawValue;
-      } finally { bitmap.close(); }
-    } catch {}
-  }
+export const isProductBarcode = code => /^\d{8,14}$/.test(code);
+
+export async function barcodeReader() {
   if (!window.ZXingBrowser) await loadScript('https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js');
-  const url = URL.createObjectURL(file);
-  try {
-    const code = (await new window.ZXingBrowser.BrowserMultiFormatReader().decodeFromImageUrl(url)).getText();
-    return /^\d{8,14}$/.test(code) ? code : null;
-  } catch { return null; }
-  finally { URL.revokeObjectURL(url); }
+  return new window.ZXingBrowser.BrowserMultiFormatReader();
+}
+
+export async function getBarcode(file) {
+  return withImage(file, async image => {
+    // A bounded canvas also gives phone photos to either reader in the browser's displayed orientation.
+    const canvas = imageCanvas(image, 2000);
+    if ('BarcodeDetector' in window) {
+      try {
+        const found = await new BarcodeDetector().detect(canvas);
+        const match = found.find(entry => isProductBarcode(entry.rawValue));
+        if (match) return match.rawValue;
+      } catch {}
+    }
+    try {
+      const reader = await barcodeReader();
+      const code = reader.decodeFromCanvas(canvas).getText();
+      return isProductBarcode(code) ? code : null;
+    } catch { return null; }
+  });
 }
 
 export function normalizePhotoName(text) {
@@ -98,8 +104,11 @@ async function withImage(file, callback) {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
-    image.src = url;
-    await image.decode();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error('Could not open the image'));
+      image.src = url;
+    });
     return await callback(image);
   } finally { URL.revokeObjectURL(url); }
 }
@@ -112,14 +121,18 @@ export async function guessFromImage(file) {
     .map(guess => category(guess.className)).filter(Boolean);
 }
 
+function imageCanvas(image, maxSize) {
+  const scale = Math.min(1, maxSize / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const ctx = canvas.getContext('2d', { alpha: false });
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 export async function resizedPhoto(file) {
-  return withImage(file, image => {
-    const scale = Math.min(1, 960 / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', .78).split(',')[1];
-  });
+  return withImage(file, image => imageCanvas(image, 960).toDataURL('image/jpeg', .78).split(',')[1]);
 }

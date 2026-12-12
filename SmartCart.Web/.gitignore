@@ -1,0 +1,5 @@
+node_modules/
+.smartcart/
+.vercel
+.env*
+vercel-static/

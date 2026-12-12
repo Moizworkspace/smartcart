@@ -112,6 +112,16 @@ const pasta = /\b(?:pasta|spaghetti|macaroni|penne|fettuccine|lasagn[ae]|fusilli
 const nonFood = /\b(?:charcoal|firewood|bbq wood|wood chips|laptop|iphone|ipad|smartwatch|airpods|earpods|power bank|power adapter|charging|usb|bbq grill)\b|فحم|حطب/;
 const combinedDish = /\b(?:flavou?red|flavou?r|with|containing)\b|بنكهة|بنكه[هة]/;
 
+const devices = /\b(?:i\s?phones?|i\s?pads?|mac\s?books?|laptops?|chromebooks?|thinkpads?|ideapads?|vivobooks?|zenbooks?|smart[ -]?phones?|(?:mobile|cell) phones?|smart[ -]?watches?|apple watch|airpods?|earpods?|tablet computers?|(?:desktop|gaming) (?:pc|computer)s?|smart tvs?|televisions?|playstations?|xbox|nintendo switch)\b/;
+const deviceFamilies = /\b(?:galaxy[ -]+(?:[asmfz]\s*\d{1,3}|(?:tab|fold|flip|buds|watch)(?:\s|$))|(?:google )?pixel[ -]+\d|oneplus[ -]+\d|(?:redmi|poco)[ -]+(?:note|[a-z]?\d)|surface[ -]+(?:laptop|pro|book|go)|(?:dell )?(?:xps|latitude|inspiron)[ -]+\d)\b/;
+const accessories = /\b(?:power banks?|phone cases?|screen protectors?|wireless chargers?|usb[ -]?c|hdmi|bluetooth (?:headphones?|earbuds?|speakers?)|wireless (?:headphones?|earbuds?)|gaming (?:headsets?|monitors?|consoles?)|(?:computer|wireless) (?:keyboards?|mice|mouse))\b/;
+const arabicDevices = /(?:^|[^\p{L}\p{N}])(?:ايفون|ايباد|ماك\s?بوك|لابتوب|كمبيوتر محمول|حاسوب محمول|هاتف ذكي|هاتف محمول|جوال|جالكسي\s+[اس]\s*\d+|سماعات بلوتوث|شاحن لاسلكي)(?:$|[^\p{L}\p{N}])/u;
+
+export function isElectronicsProduct(value) {
+  const name = normalize(value);
+  return devices.test(name) || deviceFamilies.test(name) || accessories.test(name) || arabicDevices.test(name);
+}
+
 export function groceryChoices(term) {
   const query = normalize(term);
   if (noodle.test(query) && !pasta.test(query)) return ['Instant noodles', 'Ramen', 'Pasta'];
@@ -136,6 +146,7 @@ function matchesProduce(name, query, rule) {
     (requested === 'paste' && /معجون/.test(name)) || (requested === 'معجون' && /\bpaste\b/.test(name));
 }
 export function matchesGroceryCategory(item, term) {
+  if (isElectronicsProduct(item.product)) return false;
   const query = normalize(term);
   const name = normalize(item.product);
   if (noodle.test(query) && !pasta.test(query)) {

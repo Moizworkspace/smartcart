@@ -64,7 +64,7 @@ async function findEmulator(adb) {
 function startEmulator({ emulator, env }, logFile) {
   const log = openSync(logFile, 'a');
   try {
-    const child = spawn(emulator, ['-avd', avdName, '-gpu', 'host', '-feature', '-Vulkan',
+    const child = spawn(emulator, ['-avd', avdName, '-gpu', 'swangle', '-feature', '-Vulkan',
       '-cores', '4', '-no-audio', '-no-snapshot', '-no-metrics'], {
       detached: true, stdio: ['ignore', log, log], env,
     });
@@ -94,10 +94,10 @@ async function waitForAndroid(adb, serial, startupError) {
   throw new Error('Timed out waiting for ' + avdName + ' to boot.');
 }
 
-export async function openSmartCartOnAndroid(port) {
+export async function openSmartCartOnAndroid(port, dataDir) {
   if (process.platform !== 'win32') throw new Error('The SmartCart Android preview launcher requires Windows.');
 
-  const previewDir = join(process.env.LOCALAPPDATA, 'SmartCart', 'AndroidPreview');
+  const previewDir = join(dataDir, 'android-preview');
   const tools = androidTools();
   const adb = (args, timeout = 10_000) => exec(tools.adb, args, { timeout, windowsHide: true });
   const logFile = join(previewDir, 'emulator.log');
@@ -106,7 +106,7 @@ export async function openSmartCartOnAndroid(port) {
     mkdirSync(previewDir, { recursive: true });
     console.log('Building the SmartCart Android preview.');
     await exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-      '-File', buildScript], { timeout: 120_000, windowsHide: true });
+      '-File', buildScript, '-PreviewDirectory', previewDir], { timeout: 120_000, windowsHide: true });
     const apk = join(previewDir, 'build', 'SmartCart-preview.apk');
 
     let startupError;

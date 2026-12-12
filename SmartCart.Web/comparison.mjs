@@ -1,3 +1,5 @@
+import { isElectronicsProduct } from './grocery-ranking.mjs';
+
 const retailers = [
   ['Panda', 'panda'], ['Carrefour', 'carrefour'], ['Danube', 'danube'],
   ['Al Othaim', 'othaim'], ['LuLu', 'lulu'],
@@ -36,9 +38,10 @@ function productTokens(product) {
 export function searchProducts(products, query, fromPhoto = false) {
   const clean = normalize(query);
   if (!clean) return [];
-  if (/^\d{8,14}$/.test(clean)) return products.filter(product => product.barcode === clean);
+  const groceries = products.filter(product => !isElectronicsProduct([product.name, product.arabic, product.brand].filter(Boolean).join(' ')));
+  if (/^\d{8,14}$/.test(clean)) return groceries.filter(product => product.barcode === clean);
   const terms = [...new Set(clean.split(' '))];
-  return products.map(product => {
+  return groceries.map(product => {
     const tokens = productTokens(product);
     return { product, hits: terms.filter(term => tokens.has(term)).length };
   }).filter(({ hits }) => fromPhoto ? hits >= 1 : hits === terms.length)

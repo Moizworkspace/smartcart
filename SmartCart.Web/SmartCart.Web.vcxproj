@@ -22,12 +22,12 @@
   <PropertyGroup>
     <NodeExecutable Condition="'$(NodeExecutable)' == '' and Exists('$(ProgramW6432)\nodejs\node.exe')">$(ProgramW6432)\nodejs\node.exe</NodeExecutable>
     <NodeExecutable Condition="'$(NodeExecutable)' == ''">node.exe</NodeExecutable>
-    <NMakeBuildCommandLine>"$(NodeExecutable)" --check server.mjs &amp;&amp; "$(NodeExecutable)" --check open-android.mjs &amp;&amp; "$(NodeExecutable)" --check app.mjs &amp;&amp; "$(NodeExecutable)" --check comparison.mjs &amp;&amp; "$(NodeExecutable)" --check brochures.mjs &amp;&amp; "$(NodeExecutable)" --check database.mjs &amp;&amp; "$(NodeExecutable)" --check grocery-ranking.mjs &amp;&amp; "$(NodeExecutable)" --check photo-provider.mjs &amp;&amp; "$(NodeExecutable)" --check photo-lookup.mjs &amp;&amp; "$(NodeExecutable)" --check portal.mjs</NMakeBuildCommandLine>
+    <NMakeBuildCommandLine>"$(NodeExecutable)" --check server.mjs &amp;&amp; "$(NodeExecutable)" --check open-android.mjs &amp;&amp; "$(NodeExecutable)" --check app.mjs &amp;&amp; "$(NodeExecutable)" --check comparison.mjs &amp;&amp; "$(NodeExecutable)" --check brochures.mjs &amp;&amp; "$(NodeExecutable)" --check database.mjs &amp;&amp; "$(NodeExecutable)" --check grocery-ranking.mjs &amp;&amp; "$(NodeExecutable)" --check photo-provider.mjs &amp;&amp; "$(NodeExecutable)" --check photo-lookup.mjs &amp;&amp; "$(NodeExecutable)" --check portal.mjs &amp;&amp; "$(NodeExecutable)" --check shopping.mjs &amp;&amp; "$(NodeExecutable)" --check electronics.mjs &amp;&amp; "$(NodeExecutable)" --check electronics-source.mjs &amp;&amp; "$(NodeExecutable)" --check electronics-matching.mjs</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>$(NMakeBuildCommandLine)</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>exit /b 0</NMakeCleanCommandLine>
     <NMakeOutput>$(ProjectDir)server.mjs</NMakeOutput>
     <LocalDebuggerCommand>$(NodeExecutable)</LocalDebuggerCommand>
-    <LocalDebuggerCommandArguments>"$(ProjectDir)server.mjs" --open-android</LocalDebuggerCommandArguments>
+    <LocalDebuggerCommandArguments>"$(ProjectDir)server.mjs" --open-android --lan</LocalDebuggerCommandArguments>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
@@ -39,6 +39,9 @@
     <None Include="brochures.mjs" />
     <None Include="database.mjs" />
     <None Include="grocery-ranking.mjs" />
+    <None Include="electronics.mjs" />
+    <None Include="electronics-matching.mjs" />
+    <None Include="electronics-source.mjs" />
     <None Include="photo-provider.mjs" />
     <None Include="photo-lookup.mjs" />
     <None Include="portal.html" />
@@ -49,8 +52,9 @@
     <None Include="index.html" />
     <None Include="open-android.mjs" />
     <None Include="hero-groceries.jpg" />
-    <None Include="..\README.md" />
+    <None Include="README.md" />
     <None Include="server.mjs" />
+    <None Include="shopping.mjs" />
     <None Include="style.css" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

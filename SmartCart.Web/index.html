@@ -3,33 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0912">
-  <title>SmartCart · Jeddah grocery deals</title>
+  <meta name="theme-color" content="#F3F4F6">
+  <title>SmartCart · Compare prices</title>
   <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/app.mjs"></script>
+  <script type="module" src="/shopping.mjs"></script>
 </head>
 <body>
+<svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="icon-cart" viewBox="0 0 24 24"><path d="M2 4h3l2.5 11h11.6l2.4-8H6"/><path d="M10 19h.01m7 0h.01" stroke-width="3"/></symbol>
+  <symbol id="icon-basket" viewBox="0 0 48 48"><path d="m9 20 4 17a4 4 0 0 0 4 3h14a4 4 0 0 0 4-3l4-17M6 20h36M16 20l7-12m9 12-7-12M19 27v6m10-6v6"/></symbol>
+  <symbol id="icon-phone" viewBox="0 0 48 48"><rect x="14" y="5" width="20" height="38" rx="5"/><path d="M21 10h6m-5 27h4"/></symbol>
+  <symbol id="icon-laptop" viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="24" rx="3"/><path d="M8 32 3 39h42l-5-7M21 36h6"/></symbol>
+  <symbol id="icon-right" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+  <symbol id="icon-left" viewBox="0 0 24 24"><path d="M20 12H5m6 6-6-6 6-6"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="icon-external" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+</svg>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">S</span> SmartCart</a>
-    <div class="header-actions"><span class="city">Jeddah, Saudi Arabia</span><button id="phone" type="button" class="secondary">Open on phone</button></div>
+    <a class="brand" href="/" data-shopping-route="chooser"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-cart"/></svg></span>SmartCart</a>
+    <div class="header-actions"><button id="phone" type="button" class="secondary"><svg class="icon" aria-hidden="true"><use href="#icon-phone"/></svg>Open on phone</button></div>
   </div>
 </header>
-<main class="wrap">
-  <section class="search-panel" aria-labelledby="search-title">
-    <h1 id="search-title">Jeddah <span>grocery deals.</span></h1>
+<main class="wrap shopper-main">
+  <section id="shopping-chooser" aria-labelledby="chooser-title">
+    <div class="chooser-hero">
+      <div class="chooser-copy">
+        <h1 id="chooser-title" tabindex="-1">What are you <span>shopping for?</span></h1>
+        <p>Compare grocery deals and find prices for the exact phone or laptop you want.</p>
+      </div>
+      <svg class="chooser-art" viewBox="0 0 340 250" fill="none" aria-hidden="true">
+        <g stroke="#111827" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M67 134a108 108 0 0 1 202-56m-4 76a108 108 0 0 1-148 61" stroke="#818CF8" stroke-dasharray="3 10"/>
+          <path d="M81 112H232l-10 91a13 13 0 0 1-13 12H104a13 13 0 0 1-13-12z" fill="#111827" transform="translate(9 9)"/>
+          <g transform="rotate(-16 130 111)"><rect x="104" y="41" width="51" height="96" rx="10" fill="#C7D2FE"/><path d="M123 51h13m-14 72h14"/><path d="M116 79h26m-26 10h16" stroke="#4F46E5"/></g>
+          <g transform="rotate(12 203 111)"><path d="M155 62h87a7 7 0 0 1 7 7v52h-101V69a7 7 0 0 1 7-7z" fill="#F9FAFB"/><path d="M149 119h101l13 14a4 4 0 0 1-3 7H140a4 4 0 0 1-3-7z" fill="#A5B4FC"/><rect x="157" y="71" width="83" height="43" rx="2" fill="#6366F1"/><path d="M186 132h21"/></g>
+          <path d="M81 112H232l-10 91a13 13 0 0 1-13 12H104a13 13 0 0 1-13-12z" fill="#6366F1"/>
+          <path d="M86 116h141m-101 21v9a30 30 0 0 0 60 0v-9"/><circle cx="126" cy="137" r="4" fill="#111827"/><circle cx="186" cy="137" r="4" fill="#111827"/>
+          <path d="M216 149 249 134l25 12 13 30-32 15-29-11z" fill="#111827" transform="translate(4 4)"/>
+          <path d="M216 149 249 134l25 12 13 30-32 15-29-11z" fill="#C7D2FE"/><circle cx="230" cy="155" r="4" fill="#F9FAFB"/><path d="m247 173 16-22m-18 3h.01m20 17h.01" stroke-width="4"/>
+          <path d="M278 52v23m-11-12h22M60 172v14m-7-7h14"/>
+          <path d="m83 53 5 8 8 5-8 4-5 8-5-8-8-4 8-5z" fill="#C7D2FE"/>
+          <circle cx="291" cy="116" r="4" fill="#6366F1"/>
+          <path d="M107 235h107m20 0h17" stroke="#64748B"/>
+        </g>
+      </svg>
+    </div>
+    <nav class="shopping-choices" aria-label="Shopping categories">
+      <a class="shopping-card shopping-card-grocery" href="/grocery" data-shopping-route="grocery">
+        <span class="shopping-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-basket"/></svg></span>
+        <span class="shopping-card-copy"><strong>Grocery</strong><span>Jeddah deals and local prices</span></span>
+        <span class="shopping-card-arrow"><svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></span>
+      </a>
+      <a class="shopping-card shopping-card-phones" href="/phones" data-shopping-route="phones">
+        <span class="shopping-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-phone"/></svg></span>
+        <span class="shopping-card-copy"><strong>Phones</strong><span>Compare exact models and variants</span></span>
+        <span class="shopping-card-arrow"><svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></span>
+      </a>
+      <a class="shopping-card shopping-card-laptops" href="/laptops" data-shopping-route="laptops">
+        <span class="shopping-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-laptop"/></svg></span>
+        <span class="shopping-card-copy"><strong>Laptops</strong><span>Compare matching configurations</span></span>
+        <span class="shopping-card-arrow"><svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></span>
+      </a>
+    </nav>
+  </section>
+  <section id="grocery-section" aria-labelledby="search-title" hidden>
+  <a class="back-link" href="/" data-shopping-route="chooser"><svg class="icon" aria-hidden="true"><use href="#icon-left"/></svg>All categories</a>
+  <section class="search-panel grocery-panel" aria-labelledby="search-title">
+    <div class="section-stamp" aria-hidden="true"><svg class="icon"><use href="#icon-basket"/></svg></div>
+    <h1 id="search-title" tabindex="-1">Jeddah grocery deals.</h1>
     <p>Search current offers from Panda, Carrefour, Danube, Al Othaim and LuLu.</p>
     <form id="search">
       <label class="sr" for="query">Product name or barcode</label>
       <div class="search-field">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
         <input id="query" dir="auto" maxlength="100" placeholder="Search milk, chicken, or أرز" required>
         <button type="submit">Search</button>
       </div>
     </form>
     <div class="search-actions">
+      <button type="button" class="secondary" id="scan">Scan barcode</button>
       <button type="button" class="secondary" id="camera">Take photo</button>
       <button type="button" class="secondary" id="upload">Upload photo</button>
+      <input id="capture-photo" type="file" accept="image/*" capture="environment" hidden>
       <input id="photo" type="file" accept="image/*" hidden>
       <span class="divider" aria-hidden="true"></span>
       <div id="quick-search" class="quick-search" aria-label="Popular searches">
@@ -71,8 +127,49 @@
     <p class="muted" id="summary" role="status"></p>
     <div id="results" class="results"></div>
   </section>
+  </section>
+  <section id="electronics-section" aria-labelledby="electronics-title" data-electronics-category="phones" hidden>
+    <a class="back-link" href="/" data-shopping-route="chooser"><svg class="icon" aria-hidden="true"><use href="#icon-left"/></svg>All categories</a>
+    <div class="search-panel electronics-panel">
+      <div class="section-stamp" aria-hidden="true"><svg class="icon"><use id="electronics-icon" href="#icon-phone"/></svg></div>
+      <h1 id="electronics-title" tabindex="-1">Compare phones.</h1>
+      <p id="electronics-intro">Find a phone by brand or family, then choose the exact model and variant.</p>
+      <form id="electronics-search">
+        <label class="sr" for="electronics-query">Brand, family or model</label>
+        <div class="search-field">
+          <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
+          <input id="electronics-query" dir="auto" maxlength="100" placeholder="Search iPhone or Samsung" required>
+          <button type="submit">Find models</button>
+        </div>
+      </form>
+      <div class="quick-search electronics-examples" aria-label="Example searches">
+        <button type="button" class="chip" data-electronics-example>iPhone</button>
+        <button type="button" class="chip" data-electronics-example>Samsung</button>
+      </div>
+    </div>
+    <aside id="electronics-notice" class="electronics-notice" data-tone="source" aria-label="Source information">
+      <div><p id="electronics-status" role="status" aria-live="polite">Source · KSAPrice</p><p id="electronics-detail" class="muted" hidden></p></div>
+      <div class="notice-actions">
+        <a id="electronics-source-link" href="https://ksaprice.com/en/deal/search/q/iphone" target="_blank" rel="noopener noreferrer">Browse dated offers on KSAPrice<svg class="icon" aria-hidden="true"><use href="#icon-external"/></svg></a>
+        <button id="electronics-demo" class="secondary" type="button" hidden>Try demo prices</button>
+      </div>
+    </aside>
+    <section id="electronics-variants" class="variant-panel" aria-labelledby="electronics-variant-title" hidden>
+      <h2 id="electronics-variant-title">Choose an exact variant</h2>
+      <form id="electronics-variant-form" class="variant-form">
+        <label for="electronics-variant"><span id="electronics-variant-label">Model and variant</span><select id="electronics-variant" required></select></label>
+        <button type="submit">Compare prices</button>
+      </form>
+      <p class="muted" id="electronics-variant-summary" hidden></p>
+    </section>
+    <section id="electronics-results" class="electronics-results" aria-labelledby="electronics-results-title" hidden>
+      <div class="result-head"><h2 id="electronics-results-title">Compare offers</h2></div>
+      <p class="muted" id="electronics-rank-basis"></p>
+      <div id="electronics-offers" class="offer-list"></div>
+    </section>
+  </section>
 </main>
-<footer class="wrap"><span>SmartCart · Prices in SAR</span><a href="/portal">Shop and admin portal</a></footer>
+<footer class="wrap site-footer"><span>Prices in Saudi riyals (SAR)</span><a href="/portal">Shop and admin portal<svg class="icon" aria-hidden="true"><use href="#icon-external"/></svg></a></footer>
 <dialog id="phone-dialog" aria-labelledby="phone-title">
   <form method="dialog"><button class="secondary" aria-label="Close QR code">Close</button></form>
   <h2 id="phone-title">Open SmartCart on your phone</h2>
@@ -80,14 +177,23 @@
   <img id="phone-qr" width="240" height="240" alt="QR code for the SmartCart phone URL" hidden>
   <a id="phone-link" hidden></a>
 </dialog>
+<dialog id="scanner-dialog" aria-labelledby="scanner-title">
+  <div class="dialog-heading"><h2 id="scanner-title">Scan barcode</h2><button id="scanner-close" class="secondary" type="button" autofocus>Cancel</button></div>
+  <video id="scanner-video" autoplay muted playsinline hidden></video>
+  <p id="scanner-status" class="muted" role="status"></p>
+  <div class="dialog-actions">
+    <button id="scanner-photo" class="secondary" type="button">Take photo</button>
+    <button id="scanner-manual" class="secondary" type="button">Enter barcode</button>
+  </div>
+</dialog>
 <dialog id="photo-dialog" aria-labelledby="photo-title">
   <div class="dialog-heading"><h2 id="photo-title">Confirm the product</h2><button id="photo-close" class="secondary" type="button">Cancel</button></div>
-  <img id="photo-preview" width="160" height="120" alt="Your product photo">
+  <img id="photo-preview" width="160" height="120" alt="Your product photo" hidden>
   <p id="identify-status" class="muted" role="status"></p>
   <div id="photo-suggestions" class="quick-search" aria-label="Suggested product names"></div>
   <form id="confirm-photo">
-    <label for="photo-name">Product name</label>
-    <input id="photo-name" dir="auto" required maxlength="100" placeholder="Type or correct the name">
+    <label for="photo-name">Product name or barcode</label>
+    <input id="photo-name" dir="auto" required maxlength="100" placeholder="Type or correct the product name">
     <div class="dialog-actions">
       <button type="submit">Yes, find deals</button>
       <button id="photo-clear" class="secondary" type="button">Not this product</button>

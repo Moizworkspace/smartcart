@@ -3,7 +3,8 @@ param(
     [string]$SdkRoot,
     [string]$JavaHome,
     [string]$OutputDirectory,
-    [string]$KeystorePath
+    [string]$KeystorePath,
+    [string]$PreviewDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,12 +19,24 @@ function Invoke-AndroidTool {
     }
 }
 
-$previewRoot = Join-Path $env:LOCALAPPDATA 'SmartCart\AndroidPreview'
+if (-not $PreviewDirectory) {
+    $dataDirectory = $env:SMARTCART_DATA_DIR
+    if (-not $dataDirectory) {
+        $dataDirectory = Join-Path (Split-Path -Parent $PSScriptRoot) '.smartcart'
+    }
+    $PreviewDirectory = Join-Path $dataDirectory 'android-preview'
+}
 if (-not $OutputDirectory) {
-    $OutputDirectory = Join-Path $previewRoot 'build'
+    $OutputDirectory = Join-Path $PreviewDirectory 'build'
 }
 if (-not $KeystorePath) {
-    $KeystorePath = Join-Path $previewRoot 'debug.keystore'
+    $KeystorePath = Join-Path $PreviewDirectory 'debug.keystore'
+    $legacyKeystore = Join-Path $env:LOCALAPPDATA 'SmartCart\AndroidPreview\debug.keystore'
+    # Reuse the signing key from an earlier preview so Android can install updates.
+    if (-not (Test-Path -LiteralPath $KeystorePath -PathType Leaf) -and
+        (Test-Path -LiteralPath $legacyKeystore -PathType Leaf)) {
+        $KeystorePath = $legacyKeystore
+    }
 }
 $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $KeystorePath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($KeystorePath)
@@ -117,7 +130,8 @@ try {
 
     Invoke-AndroidTool (Join-Path $JavaHome 'bin\javac.exe') @(
         '--release', '11', '-encoding', 'UTF-8', '-classpath', $platform.Jar,
-        '-d', $classes, (Join-Path $PSScriptRoot 'MainActivity.java')
+        '-d', $classes, (Join-Path $PSScriptRoot 'MainActivity.java'),
+        (Join-Path $PSScriptRoot 'CameraCaptureProvider.java')
     )
     $classFiles = @(Get-ChildItem -LiteralPath $classes -Recurse -Filter '*.class' | ForEach-Object FullName)
     Invoke-AndroidTool (Join-Path $tools 'd8.bat') (@(

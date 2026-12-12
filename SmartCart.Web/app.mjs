@@ -1,5 +1,5 @@
 import { groceryChoices } from './grocery-ranking.mjs';
-import { getBarcode, guessFromImage, guessFromText, labelSuggestions, normalizePhotoName, resizedPhoto } from './photo-lookup.mjs';
+import { barcodeReader, getBarcode, guessFromImage, guessFromText, isProductBarcode, labelSuggestions, normalizePhotoName, resizedPhoto } from './photo-lookup.mjs';
 import { compareOffers, demoCatalog, searchProducts, secureUrl } from './comparison.mjs';
 
 const byId = id => document.getElementById(id);
@@ -7,6 +7,8 @@ const query = byId('query');
 const demo = byId('demo');
 const area = byId('area');
 const photo = byId('photo');
+const capturePhoto = byId('capture-photo');
+const scan = byId('scan');
 const camera = byId('camera');
 const upload = byId('upload');
 const photoStatus = byId('photo-status');
@@ -362,13 +364,105 @@ byId('location').addEventListener('click', () => {
   );
 });
 
-for (const [button, capture] of [[camera, true], [upload, false]]) {
-  button.addEventListener('click', () => {
-    if (capture) photo.setAttribute('capture', 'environment');
-    else photo.removeAttribute('capture');
-    photo.click();
-  });
+const scannerDialog = byId('scanner-dialog');
+const scannerVideo = byId('scanner-video');
+const scannerStatus = byId('scanner-status');
+const retryableScanErrors = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
+let liveScan;
+
+function stopLiveScanner() {
+  const session = liveScan;
+  liveScan = undefined;
+  session?.controls?.stop();
+  session?.stream?.getTracks().forEach(track => track.stop());
+  scannerVideo.srcObject = null;
+  scannerVideo.hidden = true;
 }
+
+function closeLiveScanner() {
+  stopLiveScanner();
+  scannerDialog.close();
+}
+
+function scannerError(message) {
+  stopLiveScanner();
+  scannerStatus.textContent = message + ' Take a photo or enter the barcode.';
+}
+
+scan.addEventListener('click', async () => {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    capturePhoto.click();
+    return;
+  }
+  const session = {};
+  liveScan = session;
+  scannerStatus.textContent = 'Allow camera access to scan a barcode.';
+  scannerDialog.showModal();
+  let openingCamera = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    });
+    if (liveScan !== session) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    openingCamera = false;
+    session.stream = stream;
+    for (const track of stream.getVideoTracks()) {
+      track.addEventListener('ended', () => {
+        if (liveScan === session) scannerError('The camera disconnected.');
+      }, { once: true });
+    }
+    scannerVideo.srcObject = stream;
+    scannerVideo.hidden = false;
+    scannerStatus.textContent = 'Loading the barcode scanner…';
+    const reader = await barcodeReader();
+    if (liveScan !== session) return;
+    scannerStatus.textContent = 'Hold the barcode steady in the camera view.';
+    const controls = await reader.decodeFromVideoElement(scannerVideo, (result, error, scanControls) => {
+      if (liveScan !== session) return;
+      if (error && !retryableScanErrors.has(error.getKind?.())) {
+        session.controls = scanControls;
+        scannerError('The live scanner stopped.');
+        return;
+      }
+      const code = result?.getText();
+      if (!isProductBarcode(code)) return;
+      session.controls = scanControls;
+      closeLiveScanner();
+      void identifyScan({ barcode: code });
+    });
+    if (liveScan === session) session.controls = controls;
+    else controls.stop();
+  } catch (error) {
+    if (liveScan !== session) return;
+    if (!openingCamera) scannerError('The live scanner could not start.');
+    else if (error.name === 'NotAllowedError') scannerError('Camera access was blocked.');
+    else scannerError('The camera could not open.');
+  }
+});
+
+byId('scanner-close').addEventListener('click', closeLiveScanner);
+scannerDialog.addEventListener('cancel', closeLiveScanner);
+byId('scanner-photo').addEventListener('click', () => {
+  closeLiveScanner();
+  capturePhoto.click();
+});
+byId('scanner-manual').addEventListener('click', () => {
+  closeLiveScanner();
+  query.focus();
+  query.select();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && scannerDialog.open) closeLiveScanner();
+});
+window.addEventListener('pagehide', () => {
+  if (scannerDialog.open) closeLiveScanner();
+});
+camera.addEventListener('click', () => capturePhoto.click());
+upload.addEventListener('click', () => photo.click());
 
 const photoDialog = byId('photo-dialog');
 const photoPreview = byId('photo-preview');
@@ -386,12 +480,14 @@ function finishPhoto() {
   scanVersion += 1;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = scanFile = undefined;
+  photoPreview.hidden = true;
   photoPreview.removeAttribute('src');
-  scanInProgress = camera.disabled = upload.disabled = false;
-  demo.disabled = false;
+  scanInProgress = scan.disabled = camera.disabled = upload.disabled = demo.disabled = false;
 }
 
-photoDialog.addEventListener('close', finishPhoto);
+photoDialog.addEventListener('close', () => {
+  if (!photoDialog.open) finishPhoto();
+});
 byId('photo-close').addEventListener('click', () => photoDialog.close());
 photoName.addEventListener('input', () => { customerEdited = true; });
 byId('photo-clear').addEventListener('click', () => {
@@ -426,7 +522,7 @@ byId('confirm-photo').addEventListener('submit', event => {
   event.preventDefault();
   const term = normalizePhotoName(photoName.value);
   if (!term) {
-    identifyStatus.textContent = 'Enter the product name first.';
+    identifyStatus.textContent = 'Enter a product name or barcode first.';
     return;
   }
   photoDialog.close();
@@ -461,46 +557,56 @@ googlePhoto.addEventListener('click', async () => {
 async function barcodeNames(barcode) {
   const exact = searchProducts(currentCatalog().products, barcode);
   if (exact.length) return exact.map(item => [item.brand, item.name, item.variant].filter(Boolean).join(' '));
-  const response = await fetch('/api/barcode?' + new URLSearchParams({ code: barcode }), { signal: AbortSignal.timeout(6500) });
-  if (!response.ok) return [];
-  const { name, brand } = await response.json();
-  if (!name) return [];
-  return brand && !name.toLowerCase().includes(brand.toLowerCase()) ? [brand + ' ' + name, name] : [name];
+  const request = new AbortController();
+  const timeout = setTimeout(() => request.abort(), 6500);
+  try {
+    const response = await fetch('/api/barcode?' + new URLSearchParams({ code: barcode }), { signal: request.signal });
+    if (!response.ok) return [];
+    const { name, brand } = await response.json();
+    if (!name) return [];
+    return brand && !name.toLowerCase().includes(brand.toLowerCase()) ? [brand + ' ' + name, name] : [name];
+  } finally { clearTimeout(timeout); }
 }
 
-photo.addEventListener('change', async () => {
-  const file = photo.files[0];
-  photo.value = '';
-  if (!file || scanInProgress) return;
-  if ((file.type && !file.type.startsWith('image/')) || file.size > 15 * 1024 * 1024) {
-    photoStatus.textContent = 'Choose an image smaller than 15 MB.';
-    return;
-  }
+async function identifyScan({ file, barcode }) {
+  if (scanInProgress) return;
   photoStatus.textContent = '';
   const version = ++scanVersion;
   scanFile = file;
-  scanInProgress = camera.disabled = upload.disabled = demo.disabled = true;
-  previewUrl = URL.createObjectURL(file);
-  photoPreview.src = previewUrl;
+  scanInProgress = scan.disabled = camera.disabled = upload.disabled = demo.disabled = true;
+  if (file) {
+    previewUrl = URL.createObjectURL(file);
+    photoPreview.src = previewUrl;
+    photoPreview.hidden = false;
+  }
   photoName.value = '';
   photoNames = [];
   customerEdited = false;
   photoSuggestions.replaceChildren();
   googlePhoto.hidden = true;
   googlePhoto.disabled = false;
-  identifyStatus.textContent = 'Reading the product barcode and label. You can also type its name.';
+  identifyStatus.textContent = file
+    ? 'Reading the product barcode and label. You can also type its name.'
+    : 'Looking up barcode ' + barcode + '…';
   photoDialog.showModal();
-  fetch('/api/photo-options').then(response => response.json()).then(options => {
-    if (version === scanVersion) googlePhoto.hidden = !options.googleVision;
-  }).catch(() => {});
+  if (file) {
+    fetch('/api/photo-options').then(response => response.json()).then(options => {
+      if (version === scanVersion && scanFile === file) googlePhoto.hidden = !options.googleVision;
+    }).catch(() => {});
+  }
   try {
-    const barcode = await getBarcode(file).catch(() => null);
+    if (file) barcode = await getBarcode(file);
     if (version !== scanVersion) return;
     const names = barcode ? await barcodeNames(barcode).catch(() => []) : [];
     if (version !== scanVersion) return;
     if (names.length) {
       addPhotoNames(names);
       identifyStatus.textContent = 'Barcode match found. Is this your product?';
+      return;
+    }
+    if (!file) {
+      if (!customerEdited) photoName.value = barcode;
+      identifyStatus.textContent = 'Barcode ' + barcode + ' read. Enter the product name if you know it.';
       return;
     }
     identifyStatus.textContent = 'Checking the label and product photo…';
@@ -514,31 +620,61 @@ photo.addEventListener('change', async () => {
       addPhotoNames(guesses);
     }
     if (version !== scanVersion) return;
+    if (!photoNames.length && !customerEdited && barcode) photoName.value = barcode;
     identifyStatus.textContent = photoNames.length
       ? 'Is this your product? Confirm the name or correct it before searching.'
-      : 'No confident match. Type the name or try a clearer photo of the product.';
+      : barcode ? 'Barcode ' + barcode + ' read. Enter the product name if you know it.'
+        : 'No confident match. Type the name or try a clearer photo of the product.';
   } catch {
-    if (version === scanVersion) identifyStatus.textContent = 'Could not read the photo. Type the product name to continue.';
+    if (version !== scanVersion) return;
+    photoPreview.hidden = true;
+    googlePhoto.hidden = true;
+    scanFile = undefined;
+    identifyStatus.textContent = 'This photo could not be opened. Try a JPG or PNG, or type the product name.';
   }
-});
-
-render();
-try {
-  const response = await fetch('/catalog.json');
-  if (!response.ok) throw new Error('Catalog unavailable');
-  const data = await response.json();
-  if (!Array.isArray(data.products) || !Array.isArray(data.offers)) throw new Error('Invalid catalog');
-  Object.assign(catalog, data);
-  const selectableAreas = new Set([...area.options].map(option => option.value));
-  for (const entry of data.locations ?? []) {
-    if (!selectableAreas.has(entry.area)) {
-      area.append(new Option(entry.area, entry.area));
-      selectableAreas.add(entry.area);
-    }
-  }
-  catalogStatus = catalog.products.length ? '' : 'Search active Jeddah brochures by product keyword, or turn on demo prices.';
-} catch {
-  catalogStatus = 'Verified catalog is unavailable. Browse store promotions or try demo prices.';
 }
-if (!demo.checked && query.value.trim()) runSearch(query.value);
-else render();
+
+for (const input of [capturePhoto, photo]) {
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    if ((file.type && !file.type.startsWith('image/')) || file.size > 15 * 1024 * 1024) {
+      photoStatus.textContent = 'Choose an image smaller than 15 MB.';
+      return;
+    }
+    void identifyScan({ file });
+  });
+}
+
+let catalogRequested = false;
+
+export async function activateGrocery() {
+  if (catalogRequested) return;
+  catalogRequested = true;
+  render();
+  try {
+    const response = await fetch('/catalog.json');
+    if (!response.ok) throw new Error('Catalog unavailable');
+    const data = await response.json();
+    if (!Array.isArray(data.products) || !Array.isArray(data.offers)) throw new Error('Invalid catalog');
+    Object.assign(catalog, data);
+    const selectableAreas = new Set([...area.options].map(option => option.value));
+    for (const entry of data.locations ?? []) {
+      if (!selectableAreas.has(entry.area)) {
+        area.append(new Option(entry.area, entry.area));
+        selectableAreas.add(entry.area);
+      }
+    }
+    catalogStatus = catalog.products.length ? '' : 'Search active Jeddah brochures by product keyword, or turn on demo prices.';
+  } catch {
+    catalogStatus = 'Verified catalog is unavailable. Browse store promotions or try demo prices.';
+  }
+  if (!demo.checked && query.value.trim()) runSearch(query.value);
+  else render();
+}
+
+export function deactivateGrocery() {
+  if (scannerDialog.open) closeLiveScanner();
+  if (photoDialog.open) photoDialog.close();
+}
