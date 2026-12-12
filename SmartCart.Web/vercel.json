@@ -1,14 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node -e \"require('node:fs').mkdirSync('vercel-static', { recursive: true })\"",
+  "buildCommand": "node build-vercel.mjs",
   "outputDirectory": "vercel-static",
-  "regions": ["bom1"],
+  "regions": [
+    "bom1"
+  ],
   "functions": {
     "api/smartcart.mjs": {
       "includeFiles": "{index.html,portal.html,style.css,hero-groceries.jpg,shopping.mjs,app.mjs,comparison.mjs,photo-lookup.mjs,grocery-ranking.mjs,electronics.mjs,portal.mjs,catalog.json}",
       "maxDuration": 60
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/smartcart" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/smartcart"
+    }
+  ]
 }

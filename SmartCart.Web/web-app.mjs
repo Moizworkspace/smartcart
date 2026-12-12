@@ -6,7 +6,7 @@ import QRCode from 'qrcode';
 import { barcodeProduct, identifyWithVision, visionEnabled } from './photo-provider.mjs';
 import { searchActiveDeals } from './brochures.mjs';
 import { stores } from './comparison.mjs';
-import { dataDir, indexBrochures, readCatalog, readPortal, saveLocation, saveProduct, submitOffer, verifyOffer } from './database.mjs';
+import { dataDir, indexBrochures, initializeDatabase, readCatalog, readPortal, saveLocation, saveProduct, submitOffer, verifyOffer } from './database.mjs';
 import { compareElectronicsOffers, findElectronicsVariants } from './electronics-matching.mjs';
 import { searchElectronicsSource } from './electronics-source.mjs';
 
@@ -99,6 +99,7 @@ async function portal(request, response, url, settings) {
   const actor = identify(request, settings);
   if (!actor) return json(response, 401, { error: 'Enter a valid admin or retailer access key.' });
   if (request.method === 'GET' && url.pathname === '/api/portal') {
+    await initializeDatabase({ requireRemote: settings.hosted });
     return json(response, 200, await readPortal(actor, url.searchParams.get('q')));
   }
   const action = url.pathname.split('/').at(-1);
@@ -106,6 +107,7 @@ async function portal(request, response, url, settings) {
     return json(response, 404, { error: 'Unknown portal action.' });
   }
   if (actor.role !== 'admin' && action !== 'offers') return json(response, 403, { error: 'Admin access is required.' });
+  await initializeDatabase({ requireRemote: settings.hosted });
   try {
     const data = await requestBody(request);
     if (action === 'products') return json(response, 200, await saveProduct(data));
@@ -132,7 +134,10 @@ async function handle(request, response, settings) {
     const qr = phoneUrl ? await QRCode.toString(phoneUrl, { type: 'svg', margin: 3, errorCorrectionLevel: 'M' }) : null;
     return json(response, 200, { url: phoneUrl, qr, secure: phoneUrl?.startsWith('https:') ?? false });
   }
-  if (url.pathname === '/catalog.json' && request.method === 'GET') return json(response, 200, await readCatalog());
+  if (url.pathname === '/catalog.json' && request.method === 'GET') {
+    await initializeDatabase({ requireRemote: settings.hosted });
+    return json(response, 200, await readCatalog());
+  }
   if (url.pathname === '/api/photo-options' && request.method === 'GET') {
     return json(response, 200, { googleVision: visionEnabled });
   }
@@ -160,9 +165,14 @@ async function handle(request, response, settings) {
       return json(response, 400, { error: 'Enter a product keyword of 1–100 characters.' });
     }
     const result = await searchActiveDeals(term);
-    await indexBrochures(result.items).catch(error => {
-      console.error('SmartCart could not index brochure results:', error.code ?? error.name);
-    });
+    if (result.items.length) {
+      try {
+        await initializeDatabase({ requireRemote: settings.hosted });
+        await indexBrochures(result.items);
+      } catch (error) {
+        console.error('SmartCart could not index brochure results:', error.code ?? error.name);
+      }
+    }
     return json(response, 200, result);
   }
   const route = routes.get(url.pathname);
