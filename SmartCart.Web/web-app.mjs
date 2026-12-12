@@ -135,7 +135,13 @@ async function handle(request, response, settings) {
     return json(response, 200, { url: phoneUrl, qr, secure: phoneUrl?.startsWith('https:') ?? false });
   }
   if (url.pathname === '/catalog.json' && request.method === 'GET') {
-    await initializeDatabase({ requireRemote: settings.hosted });
+    try {
+      await initializeDatabase({ requireRemote: settings.hosted });
+    } catch (error) {
+      if (!settings.hosted || error.code !== 'SMARTCART_DATABASE_UNCONFIGURED') throw error;
+      const { products } = JSON.parse(await readFile(new URL('catalog.json', import.meta.url), 'utf8'));
+      return json(response, 200, { products, offers: [], locations: [] });
+    }
     return json(response, 200, await readCatalog());
   }
   if (url.pathname === '/api/photo-options' && request.method === 'GET') {
@@ -170,7 +176,9 @@ async function handle(request, response, settings) {
         await initializeDatabase({ requireRemote: settings.hosted });
         await indexBrochures(result.items);
       } catch (error) {
-        console.error('SmartCart could not index brochure results:', error.code ?? error.name);
+        if (error.code !== 'SMARTCART_DATABASE_UNCONFIGURED') {
+          console.error('SmartCart could not index brochure results:', error.code ?? error.name);
+        }
       }
     }
     return json(response, 200, result);
@@ -189,6 +197,9 @@ export function createSmartCartHandler({ getPhoneUrl, hosted = false }) {
   const settings = { getPhoneUrl, hosted, adminKey: adminAccessKey(hosted),
     shopKeys: JSON.parse(process.env.SMARTCART_SHOP_KEYS || '{}') };
   return (request, response) => handle(request, response, settings).catch(error => {
+    if (hosted && error.code === 'SMARTCART_DATABASE_UNCONFIGURED' && !response.headersSent) {
+      return json(response, 503, { error: 'The portal needs a database connection. Complete the Turso setup in Vercel.' });
+    }
     console.error('SmartCart request failed:', hosted ? error.code ?? error.name : error.message);
     if (!response.headersSent) json(response, 502, { error: 'SmartCart could not complete this request.' });
     else response.end();

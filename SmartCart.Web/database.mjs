@@ -47,7 +47,11 @@ function databaseCredentials(requireRemote) {
   const url = process.env.TURSO_DATABASE_URL?.trim();
   const token = process.env.TURSO_AUTH_TOKEN?.trim();
   if (!(requireRemote || process.env.VERCEL === '1' || url || token)) return null;
-  if (!url || !token) throw new Error('Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN for the durable SmartCart database.');
+  if (!url || !token) {
+    throw Object.assign(new Error('Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN for the durable SmartCart database.'), {
+      code: 'SMARTCART_DATABASE_UNCONFIGURED',
+    });
+  }
   return { url, token };
 }
 
